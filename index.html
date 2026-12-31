@@ -51,6 +51,7 @@ fieldset{border:1px solid var(--linie);border-radius:7px;margin:0 0 12px;padding
  <button id="b-menue">Menü</button>
  <div id="menue">
  <button id="b-neu" class="nur">Rückgängig</button>
+ <button id="b-dreh">Umdrehen</button>
  <button id="b-farbe"></button>
  <button id="b-titel" class="nur">Titel ändern</button>
  <button id="b-bild">Als Bild sichern</button>
@@ -99,11 +100,11 @@ function paar(a,b){if(a&&b&&a!==b&&!D.paare.some(x=>x.includes(a)&&x.includes(b)
 /* ---------- Speichern ---------- */
 let kette=Promise.resolve();
 function merke(){verlauf.push(JSON.stringify(D));if(verlauf.length>60)verlauf.shift()}
-function sichern(){
+function sichern(ansicht){
  const t=JSON.stringify(D,null,1);
  if(nurLesen)return;
- if(WEB){D.stand=Date.now();offen=true;knopfSichern();merkeWeb();return}
- if(FEST){D.stand=Date.now();try{localStorage.setItem('stammbaum-'+D.kennung,JSON.stringify(D));merkbar=true}catch(e){merkbar=false;melde('Der Browser kann sich deine Änderungen nicht merken. Bitte gleich oben auf „Sichern“ klicken.',1)}offen=true;knopfSichern();return}
+ if(WEB){D.stand=Date.now();offen=offen||!ansicht;knopfSichern();merkeWeb();return}
+ if(FEST){D.stand=Date.now();try{localStorage.setItem('stammbaum-'+D.kennung,JSON.stringify(D));merkbar=true}catch(e){merkbar=false;melde('Der Browser kann sich deine Änderungen nicht merken. Bitte gleich oben auf „Sichern“ klicken.',1)}offen=offen||!ansicht;knopfSichern();return}
  if(!bruecke){try{localStorage.setItem('stammbaum',t)}catch(e){melde('Konnte nicht gespeichert werden: '+e.message)}return}
  kette=kette.then(()=>bruecke.postMessage({befehl:'speichern',text:t})).catch(e=>melde('Nicht gespeichert! '+(e.message||e),1));
 }
@@ -148,9 +149,12 @@ function anordnen(){
  geschwister(id).forEach((g,i)=>t.n.push({id:g.id,x:-(172+i*KLEIN),k:0,r:36,zweig:ich,rolle:wahl(g,'Bruder','Schwester','Bruder oder Schwester')}));
  partner(id).forEach((q,i)=>t.n.push({id:q.id,x:190+i*160,k:0,r:46,ehe:ich,rolle:'Verheiratet oder verbunden mit '+(P(id).vorname||'dieser Person')}));
  const u={n:[],c:{}};kinderBlock(u,id,0,ich,0,new Set([id]));t.n.push(...u.n);
- const halb=Math.max(300,...t.n.filter(n=>n.k>0).map(n=>Math.abs(n.x)));
- const oben=Math.max(1,...t.n.map(n=>n.k)),reihe=Math.max(245,Math.min(430,halb*.95/oben));
- for(const n of t.n){n.y=n.k>0?-90-n.k*reihe+reihe*.55*(n.x/halb)**2:n.k<0?170-n.k*220:n===ich?0:28;}
+ // Umgedreht: Vorfahren als Wurzeln unten, Kinder oben in der Krone
+ const dreh=D.richtung==='wurzeln'?-1:1,oben=t.n.filter(n=>n.k*dreh>0),unten=t.n.filter(n=>n.k*dreh<0);
+ const mass=l=>{const w=Math.max(300,...l.map(n=>Math.abs(n.x))),e=Math.max(1,...l.map(n=>Math.abs(n.k)));return[w,Math.max(245,Math.min(430,w*.95/e))]};
+ const[wo,ro]=mass(oben),[wu,ru]=mass(unten);
+ for(const n of t.n){const e=Math.abs(n.k);n.hoch=n.k*dreh>0;n.tief=n.k*dreh<0;
+  n.y=n.hoch?-90-e*ro+ro*.55*(n.x/wo)**2:n.tief?(dreh>0?170+e*220:185+e*ru*.92-ru*.3*(n.x/wu)**2):n===ich?0:28}
  return t.n}
 
 /* ---------- Zeichnen: Holz, Flechtwerk, Schnörkel ---------- */
@@ -225,33 +229,37 @@ function zeichne(){
  saat=4242;knoten=anordnen();sperren=[];
  if(!knoten.length)return{s:'',k:[-300,-300,300,300]};
  for(const n of knoten){if(n.id){n.mass=schildmass(n);const w=Math.max(n.r+18,n.mass.w/2+10);n.box=[n.x-w,n.y-n.r-18,n.x+w,n.y+n.r+18+n.mass.h]}else n.box=[n.x-36,n.y-28,n.x+36,n.y+52];sperren.push(n.box)}
- const m=knoten[0],kr=knoten.filter(n=>n.k>0),unten=knoten.filter(n=>n.k<0);
- const stamm=Math.min(120,58+7*Math.sqrt(kr.length)),dick=n=>Math.min(stamm*.62,6+8*Math.sqrt(n.last));
+ const m=knoten[0],kr=knoten.filter(n=>n.hoch),unten=knoten.filter(n=>n.tief),dreh=D.richtung==='wurzeln';
+ const stamm=Math.min(120,58+7*Math.sqrt(Math.max(kr.length,unten.length))),dick=n=>Math.min(stamm*.62,6+8*Math.sqrt(n.last));
  const halb=Math.max(330,...knoten.filter(n=>!n.k).map(n=>Math.abs(n.x)+130));
  let hinten='',aeste='',duenn='',laub='',wege=[];
  // Krone
  for(const n of kr.filter(n=>n.von)){const v=n.von,a=v===m?[Math.sign(n.x)*stamm*.17,-30]:[v.x,v.y-10],b=[n.x,n.y+8],h=a[1]-b[1];
   n.l=kurve(a,[a[0],a[1]-h*.55],[b[0],b[1]+h*.6],b);const w0=v===m?stamm*.55:Math.min(dick(v)*.8,dick(n)*1.35),w1=n.knospe?5:dick(n)*.75;n.w=t=>w0+(w1-w0)*t**.8;
   if(n.knospe||w0<11)duenn+=geflecht(n.l,n.w);else aeste=geflecht(n.l,n.w)+aeste;wege.push([n.l,w0,n.knospe?2:5,n.knospe?32:58])}
+ // Wurzeln nach unten
+ for(const n of unten.filter(n=>n.von)){const v=n.von,oben=v===m,a=oben?[Math.max(-stamm*.4,Math.min(stamm*.4,n.x*.12)),165]:[v.x,v.y+10],b=[n.x,n.y-10],h=b[1]-a[1];
+  const l=kurve(a,[a[0]+(oben?(b[0]-a[0])*.15:0),a[1]+h*.6],[b[0],b[1]-h*.62],b),w0=oben?Math.min(stamm*.42,16+dick(n)):Math.min(20,dick(n)),w1=n.knospe?5:9;n.l=l;hinten+=geflecht(l,t=>w0+(w1-w0)*t);wege.push([l,w0,2,30])}
  // Geschwister
- for(const n of knoten.filter(n=>n.zweig)){const v=n.zweig,a=v.l?v.l[22]:[0,150],b=[n.x,n.y+8],l=kurve(a,[a[0]+(b[0]-a[0])*.55,a[1]-4],[b[0],b[1]+115],b);duenn+=geflecht(l,t=>13-6*t)}
+ for(const n of knoten.filter(n=>n.zweig)){const v=n.zweig,a=v.l?v.l[22]:[0,150],u=n.tief?-1:1,b=[n.x,n.y+8*u],l=kurve(a,[a[0]+(b[0]-a[0])*.55,a[1]-4*u],[b[0],b[1]+115*u],b),g=geflecht(l,t=>13-6*t);if(n.tief)hinten+=g;else duenn+=g}
  for(const n of knoten.filter(n=>n.ehe)){const v=n.ehe,l=[];const x0=v.x,y0=v.y;for(let i=0;i<=40;i++){const t=i/40;l.push([x0+(n.x-x0)*t,y0+(n.y-y0)*t+Math.sin(t*Math.PI)*-10])}
   for(const s of[1,-1]){const q=l.map((p,i)=>[p[0],p[1]+s*Math.sin(i/40*Math.PI*6)*6]);laub+=`<path d="${band(q,6.500)}" fill="${F.rand}"/><path d="${band(q,3.500)}" fill="${F.gold}"/>`}}
- // Wurzeln zu den Kindern
- for(const n of unten.filter(n=>n.von)){const v=n.von,oben=v===m,a=oben?[Math.max(-stamm*.4,Math.min(stamm*.4,n.x*.12)),165]:[v.x,v.y+10],b=[n.x,n.y-10],h=b[1]-a[1];
-  const l=kurve(a,[a[0]+(oben?(b[0]-a[0])*.15:0),a[1]+h*.6],[b[0],b[1]-h*.62],b),w0=oben?Math.min(stamm*.42,16+dick(n)):Math.min(20,dick(n)),w1=9;hinten+=geflecht(l,t=>w0+(w1-w0)*t);wege.push([l,w0,2,30])}
  // Zierwurzeln
  for(const s of[-1,1])for(const[i,[dx,dy,g]]of[[190,70,46],[320,40,40],[80,110,38]].entries()){const l=kurve([s*stamm*.3,170],[s*stamm*.45,205],[s*dx*.6,215+dy*.3],[s*dx,235+dy]);if(frei(s*dx,235+dy,g*1.5)){const w=24-i*4;hinten+=schnoerkel(s*dx,235+dy,s>0?.5:Math.PI-.5,g,s,false).s+geflecht(l,t=>w-(w-6)*t)}}
+ // Zierzweige, damit die Krone auch mit wenigen Kindern voll aussieht
+ const spitzen=[];if(dreh)for(const s of[-1,1])for(const[dx,dy]of[[215,-215],[390,-300],[95,-420],[300,-470],[520,-190]]){const x=s*dx,y=dy+(s>0?14:0);if(!frei(x,y,62))continue;sperren.push([x-40,y-45,x+40,y+30]);
+  const l=kurve([s*stamm*.17,-30],[s*stamm*.3,-30+(y+30)*.55],[x-s*45,y+95],[x,y]);duenn+=geflecht(l,t=>20-13*t);wege.push([l,14,3,40]);spitzen.push([x,y])}
  // Stamm
  const st=kurve([0,212],[0,130],[0,30],[0,-60]);const stw=t=>stamm*(1+.75*(1-t)**5);const stammS=geflecht(st,stw);
  // Schnörkel und Laub
  let zier='';for(const[l,w,a,g]of wege)zier+=ranken(l,w,a,g);
  for(const n of kr.filter(n=>!knoten.some(q=>q.von===n)&&!n.knospe||n.knospe)){const y=n.y-n.r-(n.knospe?2:14);for(const[a,d]of n.knospe?[[-1.9,-1],[-1.2,1]]:[[-2.1,-1],[-1.57,1],[-1.05,1]])zier+=schnoerkel(n.x,y+4,a,n.knospe?22:36,d).s}
- let wolke=`<g opacity=".2">`;for(const n of kr)for(let i=0;i<6;i++){const a=i*1.05+zufall(),r=n.knospe?46:58;wolke+=`<circle cx="${f1(n.x+Math.cos(a)*r)}" cy="${f1(n.y-12+Math.sin(a)*r*.85)}" r="${f1(r*(.8+zufall()*.35))}" fill="${F.blatt[1]}" />`}wolke+=`</g>`;for(const n of kr){const k=n.knospe?62:80;for(let i=0;i<k;i++){const a=zufall()*2*Math.PI,r=n.r+20+zufall()**.8*(n.knospe?88:115),x=n.x+Math.cos(a)*r*1.15,y=n.y+Math.sin(a)*r-14;if(!knoten.some(q=>x>q.box[0]+6&&x<q.box[2]-6&&y>q.box[1]+4&&y<q.box[3]-4))wolke+=blatt(x,y,a+zufall()-.5,13+zufall()*12)}}
+ for(const[x,y]of spitzen)for(const[a,d]of[[-2.1,-1],[-1.57,1],[-1.05,1]])zier+=schnoerkel(x,y+4,a,30,d).s;
+ let wolke=`<g opacity=".2">`;for(const n of[...kr,...spitzen.map(([x,y])=>({x,y,r:20,knospe:1}))])for(let i=0;i<6;i++){const a=i*1.05+zufall(),r=n.knospe?46:58;wolke+=`<circle cx="${f1(n.x+Math.cos(a)*r)}" cy="${f1(n.y-12+Math.sin(a)*r*.85)}" r="${f1(r*(.8+zufall()*.35))}" fill="${F.blatt[1]}" />`}wolke+=`</g>`;for(const n of[...kr,...spitzen.map(([x,y])=>({x,y,r:0,knospe:1}))]){const k=n.knospe?62:80;for(let i=0;i<k;i++){const a=zufall()*2*Math.PI,r=n.r+20+zufall()**.8*(n.knospe?88:115),x=n.x+Math.cos(a)*r*1.15,y=n.y+Math.sin(a)*r-14;if(!knoten.some(q=>x>q.box[0]+6&&x<q.box[2]-6&&y>q.box[1]+4&&y<q.box[3]-4))wolke+=blatt(x,y,a+zufall()-.5,13+zufall()*12)}}
  for(const[l]of wege.filter(w=>w[0][0][1]>w[0][40][1]))for(let i=8;i<38;i+=2){const p=l[i],a=zufall()*6.3;wolke+=blatt(p[0]+Math.cos(a)*16,p[1]+Math.sin(a)*16,a,11+zufall()*9)}
  const boden=`<path d="M${-halb-90} 204C${-halb*.5} 150 ${halb*.5} 150 ${halb+90} 204C${halb*.5} 236 ${-halb*.5} 236 ${-halb-90} 204Z" fill="${F.boden}"/>`;
  const s=boden+hinten+wolke+zier+duenn+aeste+stammS+schlange(halb)+laub+knoten.map(medaillon).reverse().join('');
- const xs=knoten.flatMap(n=>[n.box[0],n.box[2]]),ys=knoten.flatMap(n=>[n.box[1],n.box[3]]);
+ const xs=[...knoten.flatMap(n=>[n.box[0],n.box[2]]),...spitzen.flatMap(p=>[p[0]-70,p[0]+70])],ys=[...knoten.flatMap(n=>[n.box[1],n.box[3]]),...spitzen.map(p=>p[1]-70)];
  return{s,k:[Math.min(-halb-90,...xs)-50,Math.min(...ys)-85,Math.max(halb+90,...xs)+50,Math.max(360,...ys)+35]}}
 
 /* ---------- Ansicht ---------- */
@@ -345,8 +353,9 @@ function loeschen(id){const d=$('#dlg'),p=P(id);d.innerHTML=`<h2>${esc(name(p))}
 
 /* ---------- Knöpfe oben ---------- */
 $('#z-plus').onclick=()=>zoome(1.25);$('#z-minus').onclick=()=>zoome(.8);$('#z-ganz').onclick=passe;
-$('#b-farbe').onclick=()=>{D.farbe=D.farbe==='tag'?'nacht':'tag';geaendert()};
-$('#b-neu').onclick=()=>{if(!verlauf.length)return;const f=D.farbe;D=JSON.parse(verlauf.pop());D.farbe=f;gewaehlt=null;sichern();male(true);melde('Letzte Änderung zurückgenommen.')};
+$('#b-farbe').onclick=()=>{D.farbe=D.farbe==='tag'?'nacht':'tag';sichern(true);male()};
+$('#b-dreh').onclick=()=>{D.richtung=D.richtung==='wurzeln'?'ahnen':'wurzeln';sichern(true);male(true);melde(D.richtung==='wurzeln'?'Jetzt sind die Vorfahren unten bei den Wurzeln und die Kinder oben.':'Jetzt sind die Vorfahren oben in der Krone und die Kinder unten.')};
+$('#b-neu').onclick=()=>{if(!verlauf.length)return;const f=D.farbe,ri=D.richtung;D=JSON.parse(verlauf.pop());D.farbe=f;D.richtung=ri;gewaehlt=null;sichern();male(true);melde('Letzte Änderung zurückgenommen.')};
 $('#b-titel').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2>Titel ändern</h2><label>Titel<input name="t" value="${esc(D.titel)}"></label><div class="knoepfe"><button class="haupt">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`;$('#ab').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();const t=new FormData(e.target).get('t').trim();if(t){merke();D.titel=t;geaendert()}d.close()};d.showModal()};
 $('#suche').oninput=e=>{const p=D.personen.find(q=>suchname(q)===e.target.value);if(p){e.target.value='';mitte(p.id)}};
 $('#suche').onkeydown=e=>{if(e.key!=='Enter')return;const s=e.target.value.trim().toLowerCase(),p=s&&D.personen.find(q=>(name(q)+' '+(q.geburtsname||'')).toLowerCase().includes(s));if(p){e.target.value='';mitte(p.id)}else if(s)melde('Niemanden mit diesem Namen gefunden.')};
@@ -373,7 +382,7 @@ async function baue(d){
  return v.seite.replace(DATENTEIL,()=>j).replace('<script src="stammbaum.js"><\/script>',()=>'<script>'+v.skript.replace(/<\/script/gi,'<\\/script')+'<\/script>')}
 const neueKennung=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function fassung(art){
- if(art==='leer')return{titel:'Unser Stammbaum',mitte:null,farbe:D.farbe,personen:[],paare:[],modus:'mitmachen',kennung:neueKennung(),stand:Date.now()};
+ if(art==='leer')return{titel:'Unser Stammbaum',mitte:null,farbe:D.farbe,richtung:D.richtung,personen:[],paare:[],modus:'mitmachen',kennung:neueKennung(),stand:Date.now()};
  const d={...kopie(D),gesehen:undefined,modus:art,kennung:neueKennung(),stand:Date.now()};
  if(art==='ansehen')delete d.basis;
  else if(!d.basis)d.basis={zeit:Date.now(),personen:D.personen.map(ohneFoto),paare:kopie(D.paare)};
@@ -389,7 +398,7 @@ $('#b-sichern').onclick=async()=>{try{const t=new Date(),web=TIPPEN,z=n=>String(
 /* ---------- Fassung im Internet: Familiendatei öffnen ---------- */
 function lies(text){const roh=text.trim()[0]==='{'?text:new DOMParser().parseFromString(text,'text/html').querySelector('#daten')?.textContent||'';try{return JSON.parse(roh)}catch(e){throw Error('Darin steckt kein Stammbaum.')}}
 function uebernimm(j){const r=ordne(reinige(j));if(!r.personen.length)throw Error('Darin steht noch niemand.');if(kreis(r.personen))throw Error('Darin ist jemand sein eigener Vorfahre.');
- const wort=(v,e)=>typeof v==='string'&&v?v.slice(0,120):e;D={titel:wort(j.titel,'Stammbaum'),farbe:j.farbe==='tag'?'tag':'nacht',mitte:wort(j.mitte,null),kennung:wort(j.kennung,neueKennung()),stand:Date.now(),modus:j.modus==='ansehen'?'ansehen':'mitmachen',...r};
+ const wort=(v,e)=>typeof v==='string'&&v?v.slice(0,120):e;D={titel:wort(j.titel,'Stammbaum'),farbe:j.farbe==='tag'?'tag':'nacht',richtung:j.richtung==='wurzeln'?'wurzeln':'ahnen',mitte:wort(j.mitte,null),kennung:wort(j.kennung,neueKennung()),stand:Date.now(),modus:j.modus==='ansehen'?'ansehen':'mitmachen',...r};
  if(D.modus==='mitmachen'&&!D.basis)D.basis={zeit:Date.now(),personen:D.personen.map(ohneFoto),paare:kopie(D.paare)};
  verlauf=[];gewaehlt=null;offen=false;zeigeKnoepfe();merkeWeb();male(true)}
 function zeigeKnoepfe(){nurLesen=D.modus==='ansehen';document.querySelectorAll('.nur').forEach(b=>b.hidden=nurLesen);$('#b-datei').hidden=!WEB;knopfSichern()}
