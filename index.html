@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stammbaum"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="symbol-180.png"><link rel="icon" href="symbol-180.png"><link rel="manifest" href="app.webmanifest">
+<title>Stammbaum</title>
+<style>
+:root{--grund:#0c1c29;--tafel:#122a35;--feld:#0b1d27;--text:#f3e9d2;--leise:#b5c0b8;--gold:#dcb565;--linie:#3c5a5c;--rot:#f0a08c;--zier:Luminari,"Palatino Linotype",Palatino,Georgia,serif}
+:root.tag{--grund:#e3ebe6;--tafel:#fbfcf8;--feld:#fff;--text:#29211a;--leise:#58625c;--gold:#87601a;--linie:#b9c6bd;--rot:#a33620}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--grund);color:var(--text);font:15px/1.5 "Avenir Next","Segoe UI",sans-serif}
+#himmel,#baum{position:absolute;inset:0;width:100%;height:100%}
+#baum{cursor:grab;touch-action:none}#baum.zieht{cursor:grabbing}
+.p{cursor:pointer;outline:none}.p:hover .glanz,.p:focus-visible .glanz,.p.an .glanz{opacity:1}.glanz{opacity:0;transition:opacity .15s}
+header{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 18px 22px;pointer-events:none;background:linear-gradient(var(--grund) 55%,transparent)}
+header>*{pointer-events:auto}
+h1{font:400 26px/1.1 var(--zier);color:var(--gold);margin:0 auto 0 0}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--feld);border:1px solid var(--linie);border-radius:7px;padding:7px 12px}
+button{background:var(--tafel);cursor:pointer;white-space:nowrap}button:hover{border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+button.haupt{background:var(--gold);color:var(--grund);border-color:var(--gold);font-weight:600}
+button.rot{color:var(--rot)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#zoom{position:absolute;left:18px;bottom:18px;display:flex;gap:6px}#zoom button{min-width:40px}
+#tafel{position:absolute;right:16px;top:70px;width:330px;max-width:calc(100% - 32px);max-height:calc(100% - 90px);overflow:auto;background:var(--tafel);border:1px solid var(--gold);border-radius:12px;padding:20px}
+#tafel h2,dialog h2{font:600 22px/1.2 Palatino,'Palatino Linotype',Georgia,serif;margin:0 0 4px;color:var(--gold);overflow-wrap:anywhere;padding-right:34px}
+#tafel dl{margin:14px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}#tafel dt{color:var(--leise)}#tafel dd{margin:0;overflow-wrap:anywhere}
+#tafel .foto{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);display:block;margin-bottom:12px}
+#tafel p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.zu{position:absolute;right:12px;top:12px;padding:2px 10px}
+.knoepfe{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.leise{color:var(--leise);font-size:14px}
+dialog{color:var(--text);background:var(--tafel);border:1px solid var(--gold);border-radius:12px;padding:22px;width:560px;max-width:94vw;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#000a}
+.gitter{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.gitter .breit{grid-column:1/-1}
+label{display:block;font-size:14px;color:var(--leise)}label input,label select,label textarea{display:block;width:100%;margin-top:3px}
+label.haken{display:flex;gap:8px;align-items:center;color:var(--text)}label.haken input{width:auto;margin:0;flex:none}
+label.wahl{align-items:flex-start;margin:0 0 10px}label.wahl input{margin-top:5px}
+fieldset{border:1px solid var(--linie);border-radius:7px;margin:0 0 12px;padding:8px 12px 0}legend{color:var(--leise);font-size:14px}dialog ul{margin:0 0 12px;padding-left:20px}dialog p,dialog li{overflow-wrap:anywhere}
+.fotozeile{display:flex;gap:16px;align-items:center}#zuschnitt{width:130px;height:130px;border-radius:50%;background:var(--feld);border:2px solid var(--gold);cursor:move;touch-action:none;flex:none}
+#meldung{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tafel);border:1px solid var(--gold);border-radius:9px;padding:10px 18px;max-width:80%}
+#suche{width:170px}#menue{display:contents}#b-menue{display:none}
+@media(max-width:1000px){#b-menue{display:block}#menue{display:none}#menue.auf{display:flex;flex-direction:column;gap:8px;position:absolute;right:max(18px,env(safe-area-inset-right));top:calc(100% - 14px);background:var(--tafel);border:1px solid var(--gold);border-radius:12px;padding:12px;z-index:2}#menue button{text-align:left;min-height:44px}}
+@media(pointer:coarse){button,input,select,textarea{font-size:16px;min-height:44px}input[type=checkbox],input[type=radio]{min-height:0;width:20px!important;height:20px}}
+@supports(padding:max(0px)){header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}#zoom{bottom:max(18px,env(safe-area-inset-bottom))}}
+@media(max-width:700px){h1{font-size:22px;flex:1 0 100%}#suche{flex:1;width:auto;min-width:0}.gitter{grid-template-columns:1fr}#tafel{top:auto;bottom:12px;max-height:50%}}
+</style></head><body>
+<svg id="himmel" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1600 1000" aria-hidden="true"></svg>
+<svg id="baum" role="group" aria-label="Stammbaum"><g id="welt"></g></svg>
+<header>
+ <h1 id="titel"></h1>
+ <input id="suche" type="search" list="namen" placeholder="Person suchen" aria-label="Person suchen"><datalist id="namen"></datalist>
+ <button id="b-menue">Menü</button>
+ <div id="menue">
+ <button id="b-neu" class="nur">Rückgängig</button>
+ <button id="b-farbe"></button>
+ <button id="b-titel" class="nur">Titel ändern</button>
+ <button id="b-bild">Als Bild sichern</button>
+ <button id="b-misch" class="nur">Zusammenführen</button>
+ <button id="b-teilen" class="nur">Weitergeben</button>
+ <button id="b-datei" hidden>Andere Datei</button>
+ <button id="b-sichern" hidden></button>
+ </div>
+</header>
+<div id="zoom"><button id="z-minus" aria-label="Verkleinern">−</button><button id="z-plus" aria-label="Vergrößern">+</button><button id="z-ganz">Ganzer Baum</button></div>
+<aside id="tafel" hidden aria-label="Angaben zur Person"></aside>
+<div id="meldung" hidden role="status"></div>
+<dialog id="dlg"></dialog>
+<script id="daten" type="application/json">{"modus":"web"}</script>
+<script>'use strict';
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const FARBEN={
+ nacht:{himmel:['#081422','#123440','#0b1d1f'],holz:['#8a5c35','#a9763f','#6d4627'],rand:'#1b110a',blatt:['#79b46c','#4f9360','#adc86c','#dcb24c'],gold:'#dcb565',silber:'#b9c6cc',text:'#f3e9d2',leise:'#c2cbc0',schild:'#0f242f',scheibe:'#16343d',boden:'#1d4038',schlange:'#3f8a80',licht:['#5fd6a4','#58a9c9'],lichtA:.2},
+ tag:{himmel:['#dbe7e6','#eef2ea','#cfdccf'],holz:['#8b5e38','#a87846','#6f492b'],rand:'#33200f',blatt:['#5d9450','#3d7a4b','#93ab49','#c4962f'],gold:'#a37723',silber:'#74848c',text:'#29211a',leise:'#55564c',schild:'#fbfcf8',scheibe:'#e6eee6',boden:'#a9c2a1',schlange:'#2f7a72',licht:['#ffffff','#ffffff'],lichtA:.5}};
+const NAME='Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif', ZIER='Luminari,"Palatino Linotype",Palatino,Georgia,serif', SCHRIFT='"Avenir Next","Segoe UI",sans-serif';
+const bruecke=window.webkit?.messageHandlers?.sb||null;
+let D={titel:'Stammbaum',mitte:null,farbe:'nacht',personen:[],paare:[]}, F=FARBEN.nacht;
+// Weitergegebene Datei: Daten stecken in der Seite selbst. QUELLE ist die unveränderte Seite, um daraus neue Dateien zu machen.
+const FEST=$('#daten').textContent.trim(), QUELLE=FEST?'<!DOCTYPE html>\n'+document.documentElement.outerHTML:null;
+const DATENTEIL=/<script id="daten" type="application\/json">[\s\S]*?<\/script>/;
+// Fassung im Internet: enthält nur das leere Programm. Die Familiendatei bleibt im Speicher des Geräts.
+const WEB=!!FEST&&JSON.parse(FEST).modus==='web', TIPPEN=matchMedia('(pointer:coarse)').matches;
+const lager=(tun,wert)=>new Promise((ok,nein)=>{const a=indexedDB.open('stammbaum',1);a.onupgradeneeded=()=>a.result.createObjectStore('baum');a.onerror=()=>nein(a.error);
+ a.onsuccess=()=>{const t=a.result.transaction('baum',tun==='get'?'readonly':'readwrite'),s=t.objectStore('baum'),q=tun==='put'?s.put(wert,'da'):s[tun]('da');t.oncomplete=()=>{a.result.close();ok(q.result)};t.onerror=t.onabort=()=>nein(t.error)}});
+let offen=false, merkbar=true;
+let nurLesen=false, verlauf=[], gewaehlt=null, knoten=[], kasten=null, sicht={x:0,y:0,z:1};
+
+/* ---------- Daten ---------- */
+const P=id=>D.personen.find(p=>p.id===id);
+const kinder=id=>D.personen.filter(p=>p.vater===id||p.mutter===id).sort((a,b)=>jahr(a.geb)-jahr(b.geb));
+const geschwister=id=>{const p=P(id);return D.personen.filter(q=>q.id!==id&&((p.vater&&q.vater===p.vater)||(p.mutter&&q.mutter===p.mutter))).sort((a,b)=>jahr(a.geb)-jahr(b.geb))};
+const partner=id=>D.paare.filter(x=>x.includes(id)).map(x=>P(x[0]===id?x[1]:x[0])).filter(Boolean);
+const jahr=s=>+(/\d{4}/.exec(s||'')||[9999])[0];
+const name=p=>[p.vorname,p.nachname].filter(Boolean).join(' ')||'Noch unbekannt';
+const tot=p=>!!(p.gest||p.verstorben);
+const lebens=p=>{const a=/\d{4}/.exec(p.geb||''),b=/\d{4}/.exec(p.gest||'');return [a?'* '+a[0]:p.geb?'* '+p.geb:'',b?'† '+b[0]:tot(p)?'†':''].filter(Boolean).join('   ')};
+function nachfahren(id,m=new Set()){for(const k of kinder(id))if(!m.has(k.id)){m.add(k.id);nachfahren(k.id,m)}return m}
+function paar(a,b){if(a&&b&&a!==b&&!D.paare.some(x=>x.includes(a)&&x.includes(b)))D.paare.push([a,b])}
+
+/* ---------- Speichern ---------- */
+let kette=Promise.resolve();
+function merke(){verlauf.push(JSON.stringify(D));if(verlauf.length>60)verlauf.shift()}
+function sichern(){
+ const t=JSON.stringify(D,null,1);
+ if(nurLesen)return;
+ if(WEB){D.stand=Date.now();offen=true;knopfSichern();merkeWeb();return}
+ if(FEST){D.stand=Date.now();try{localStorage.setItem('stammbaum-'+D.kennung,JSON.stringify(D));merkbar=true}catch(e){merkbar=false;melde('Der Browser kann sich deine Änderungen nicht merken. Bitte gleich oben auf „Sichern“ klicken.',1)}offen=true;knopfSichern();return}
+ if(!bruecke){try{localStorage.setItem('stammbaum',t)}catch(e){melde('Konnte nicht gespeichert werden: '+e.message)}return}
+ kette=kette.then(()=>bruecke.postMessage({befehl:'speichern',text:t})).catch(e=>melde('Nicht gespeichert! '+(e.message||e),1));
+}
+function geaendert(){sichern();male()}
+function merkeWeb(){const t=JSON.stringify(D),o=offen;kette=kette.then(()=>lager('put',{t,offen:o})).then(()=>{merkbar=true}).catch(()=>{merkbar=false;melde('Das Gerät kann sich deine Änderungen nicht merken. Bitte gleich „Änderungen verschicken“ antippen.',1)})}
+let mt;function melde(t,lang){const m=$('#meldung');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,lang?15000:4000)}
+
+/* ---------- Anordnung: Krone oben, Wurzeln unten ---------- */
+const BREIT=172,KLEIN=126,KNOSPE=100;
+const ur=(k,w)=>k<1?w:k===1?w:k===2?'Groß'+w.toLowerCase():'Ur'.repeat(k-2).replace(/(?!^)U/g,'u')+'groß'+w.toLowerCase();
+const wahl=(p,m,w,n)=>p.geschlecht==='m'?m:p.geschlecht==='w'?w:n;
+function weite(c,r,a,b){c[r]=c[r]?[Math.min(c[r][0],a),Math.max(c[r][1],b)]:[a,b]}
+function schiebe(t,dx){t.n.forEach(n=>n.x+=dx);for(const r in t.c)t.c[r]=t.c[r].map(v=>v+dx);return t}
+function abstand(a,b){let d=0;for(const r in a.c)if(b.c[r])d=Math.max(d,a.c[r][1]-b.c[r][0]);return d}
+function misch(z,t){z.n.push(...t.n);for(const r in t.c)weite(z.c,r,...t.c[r])}
+function krone(id,k,seite,von){
+ const p=P(id),ich={id,x:0,k,r:k?46:58,von,rolle:k?ur(k,wahl(p,'Vater','Mutter',seite<0?'Vater':'Mutter')):'In der Mitte',last:1};
+ const t={n:[ich],c:{}};weite(t.c,k,-BREIT/2,BREIT/2);
+ if(k)geschwister(id).forEach((g,i)=>{const x=seite*(BREIT/2+KLEIN/2+i*KLEIN);t.n.push({id:g.id,x,k,r:31,zweig:ich,rolle:(k===1?'':k===2?'Groß':'Ur'.repeat(k-2).replace(/(?!^)U/g,'u')+'groß')+(k===1?wahl(g,'Onkel','Tante','Onkel oder Tante'):wahl(g,'onkel','tante','onkel oder -tante'))});weite(t.c,k,x-KLEIN/2,x+KLEIN/2)});
+ const e=['vater','mutter'].map((f,i)=>{const s=i?1:-1;
+  if(p[f]&&P(p[f])&&k<14)return krone(p[f],k+1,s,ich);
+  if(nurLesen)return null;
+  const b={n:[{knospe:f,ref:id,x:0,k:k+1,r:21,von:ich,last:.4}],c:{}};weite(b.c,k+1,-KNOSPE/2,KNOSPE/2);return b});
+ if(e[0]&&e[1]){const d=Math.max(abstand(e[0],e[1]),k?230:430);schiebe(e[0],-d/2);schiebe(e[1],d/2)}
+ else e.forEach((x,i)=>x&&schiebe(x,i?50:-50));
+ e.forEach(x=>{if(x){ich.last+=x.n[0].last;misch(t,x)}});
+ return t}
+function wurzel(id,k,von,wege){
+ const p=P(id),ich={id,x:0,k:-k,r:42,von,last:1,rolle:k===1?wahl(p,'Sohn','Tochter','Kind'):'Ur'.repeat(Math.max(0,k-2)).replace(/(?!^)U/g,'u')+(k===2?wahl(p,'Enkel','Enkelin','Enkelkind'):wahl(p,'enkel','enkelin','enkelkind'))};
+ const t={n:[ich],c:{}},pp=partner(id);weite(t.c,-k,-BREIT/2,BREIT/2);
+ pp.forEach((q,i)=>{const x=(i+1)*150;t.n.push({id:q.id,x,k:-k,r:34,ehe:ich,rolle:'Verheiratet oder verbunden mit '+(p.vorname||'dieser Person')});weite(t.c,-k,0,x+BREIT/2-10)});
+ if(wege.has(id)||k>14)return t;
+ kinderBlock(t,id,k,ich,pp.length?75:0,new Set([...wege,id]));return t}
+function kinderBlock(t,id,k,ich,mitte,wege){
+ let b=null;const xs=[];
+ for(const c of kinder(id)){const u=wurzel(c.id,k+1,ich,wege);if(b)schiebe(u,abstand(b,u));else b={n:[],c:{}};xs.push(u.n[0].x);ich.last+=u.n[0].last;misch(b,u)}
+ if(b){const r=b.c[-(k+1)];schiebe(b,mitte-(r[0]+r[1])/2);misch(t,b)}}
+function anordnen(){
+ if(!P(D.mitte))D.mitte=D.personen[0]?.id||null;
+ if(!D.mitte)return[];
+ const id=D.mitte,t=krone(id,0,-1,null),ich=t.n[0];t.n.forEach(n=>n.x-=0);
+ geschwister(id).forEach((g,i)=>t.n.push({id:g.id,x:-(172+i*KLEIN),k:0,r:36,zweig:ich,rolle:wahl(g,'Bruder','Schwester','Bruder oder Schwester')}));
+ partner(id).forEach((q,i)=>t.n.push({id:q.id,x:190+i*160,k:0,r:46,ehe:ich,rolle:'Verheiratet oder verbunden mit '+(P(id).vorname||'dieser Person')}));
+ const u={n:[],c:{}};kinderBlock(u,id,0,ich,0,new Set([id]));t.n.push(...u.n);
+ const halb=Math.max(300,...t.n.filter(n=>n.k>0).map(n=>Math.abs(n.x)));
+ const oben=Math.max(1,...t.n.map(n=>n.k)),reihe=Math.max(245,Math.min(430,halb*.95/oben));
+ for(const n of t.n){n.y=n.k>0?-90-n.k*reihe+reihe*.55*(n.x/halb)**2:n.k<0?170-n.k*220:n===ich?0:28;}
+ return t.n}
+
+/* ---------- Zeichnen: Holz, Flechtwerk, Schnörkel ---------- */
+let saat=1;const zufall=()=>{saat=(saat*16807)%2147483647;return saat/2147483647};
+const f1=v=>v.toFixed(1);
+function kurve(a,b,c,d,n=40){const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([0,1].map(j=>u*u*u*a[j]+3*u*u*t*b[j]+3*u*t*t*c[j]+t*t*t*d[j]))}return o}
+const norm=(l,i)=>{const a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],x=b[0]-a[0],y=b[1]-a[1],h=Math.hypot(x,y)||1;return[-y/h,x/h]};
+function band(l,w){const A=[],B=[];l.forEach((p,i)=>{const n=norm(l,i),h=(typeof w==='function'?w(i/(l.length-1)):w)/2;A.push(f1(p[0]+n[0]*h)+' '+f1(p[1]+n[1]*h));B.push(f1(p[0]-n[0]*h)+' '+f1(p[1]-n[1]*h))});return'M'+A.join('L')+'L'+B.reverse().join('L')+'Z'}
+const laenge=l=>l.reduce((s,p,i)=>i?s+Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]):0,0);
+function fein(l,n){const o=[];for(let i=0;i<=n;i++){const t=i/n*(l.length-1),j=Math.min(l.length-2,Math.floor(t)),u=t-j;o.push([l[j][0]*(1-u)+l[j+1][0]*u,l[j][1]*(1-u)+l[j+1][1]*u])}return o}
+function geflecht(l,w){ // gedrehte Stränge, vorne über hinten
+ const L=laenge(l),mw=(w(0)+w(1))/2,n=Math.max(30,Math.round(L/5));l=fein(l,n);
+ const runden=Math.max(1,L/(mw*4.6)),hinten=[],vorne=[];
+ for(let s=0;s<3;s++){let st=[],ws=[],z=null;const raus=()=>{if(st.length>1){const W=ws.slice(),wf=t=>W[Math.round(t*(W.length-1))];(z?vorne:hinten).push(`<path d="${band(st,t=>wf(t)+Math.max(1.6,wf(t)*.2))}" fill="${F.rand}"/><path d="${band(st,wf)}" fill="${F.holz[z?s%2:2]}"/>`+(z&&mw>13?`<path d="${band(st.map((p,i)=>{const q=norm(st,i);return[p[0]+q[0]*W[i]*.2,p[1]+q[1]*W[i]*.2]}),t=>wf(t)*.13)}" fill="#fff" opacity=".17"/>`:''))}};
+  for(let i=0;i<=n;i++){const t=i/n,a=2*Math.PI*(runden*t+s/3),b=w(t),q=norm(l,i),o=Math.sin(a)*b*.33,v=Math.cos(a)>0,pt=[l[i][0]+q[0]*o,l[i][1]+q[1]*o];
+   if(z!==null&&v!==z){st.push(pt);ws.push(b*.4);const e=st[st.length-2],f=ws[ws.length-2];raus();st=e?[e]:[];ws=e?[f]:[]}z=v;st.push(pt);ws.push(b*.4)}raus()}
+ return`<path d="${band(l,t=>w(t)*.95)}" fill="${F.rand}"/>`+hinten.join('')+vorne.join('')}
+function blatt(x,y,w,g,farbe){const c=Math.cos(w)*g,s=Math.sin(w)*g,T=(a,b)=>f1(x+a*c-b*s)+' '+f1(y+a*s+b*c);
+ return`<path d="M${T(0,0)}C${T(.25,-.5)} ${T(.7,-.42)} ${T(1.05,.05)}C${T(.65,.36)} ${T(.25,.36)} ${T(0,0)}" fill="${farbe||F.blatt[Math.floor(zufall()*4)]}"/><path d="M${T(.05,0)}Q${T(.5,-.08)} ${T(.95,.04)}" stroke="${F.rand}" stroke-width=".8" opacity=".45" fill="none"/>`}
+function schnoerkel(x,y,w,g,dreh,laub=true){ // Ranke, die sich zur Spirale einrollt
+ const l=[[x,y]],n=64;let a=w,px=x,py=y;const s=g*4.4/n;
+ for(let i=0;i<n;i++){const t=i/n;a+=dreh*(.015+.27*t*t);px+=Math.cos(a)*s*(1-.55*t);py+=Math.sin(a)*s*(1-.55*t);l.push([px,py])}
+ const d=t=>Math.max(1.6,g*.15*(1-t*.8));let o=`<path d="${band(l,t=>d(t)+2)}" fill="${F.rand}"/><path d="${band(l,d)}" fill="${F.holz[1]}"/><circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(g*.085)}" fill="${F.gold}" stroke="${F.rand}"/>`;
+ if(laub)for(const i of[14,24,34]){const q=l[i],m=norm(l,i),si=dreh>0?-1:1;o+=blatt(q[0],q[1],Math.atan2(m[1]*si,m[0]*si)+dreh*-.5,g*(.42-.004*i))}
+ return{s:o,mitte:l[40]}}
+let sperren=[];
+const frei=(x,y,r)=>!sperren.some(b=>x+r>b[0]&&x-r<b[2]&&y+r>b[1]&&y-r<b[3]);
+function ranken(l,w,anzahl,g){let o='';
+ for(let i=1;i<=anzahl;i++){const j=Math.round(l.length*(i/(anzahl+1))),p=l[j],q=norm(l,j);
+  for(const s of i%2?[1,-1]:[-1,1]){const a=Math.atan2(q[1]*s,q[0]*s),r=g*(.75+zufall()*.5);let da=0;
+   for(const f of[1,.7,.48]){const h=r*f,cx=p[0]+Math.cos(a)*h*1.3,cy=p[1]+Math.sin(a)*h*1.3;if(frei(cx,cy,h*.95)){const k=schnoerkel(p[0]+q[0]*s*w*.2,p[1]+q[1]*s*w*.2,a-s*.75,h,s);o+=k.s;sperren.push([cx-h*.8,cy-h*.8,cx+h*.8,cy+h*.8]);da=1;break}}
+   if(da&&zufall()<.55)break}}
+ return o}
+function kopf(x,y,s){return`<g transform="translate(${f1(x)} ${f1(y)}) scale(${s*1.25} 1.25)"><path d="M-6 -9C-18 -34 -46 -30 -42 -13C-39 -4 -27 -8 -30 -15" fill="none" stroke="${F.rand}" stroke-width="7" stroke-linecap="round"/><path d="M-6 -9C-18 -34 -46 -30 -42 -13C-39 -4 -27 -8 -30 -15" fill="none" stroke="${F.gold}" stroke-width="4" stroke-linecap="round"/><path d="M-12 -10C4 -21 26 -17 40 -7C51 -3 58 -10 53 -16C66 -10 60 6 46 5C36 4 30 6 22 8C32 9 40 12 45 18C28 20 8 16 -12 10Z" fill="${F.schlange}" stroke="${F.rand}" stroke-width="2"/><path d="M4 -5Q14 -13 24 -5Q14 1 4 -5Z" fill="${F.gold}" stroke="${F.rand}"/><circle cx="14" cy="-5.500" r="2.200" fill="${F.rand}"/></g>`}
+function schlange(h){ // Midgardschlange um den Boden, verschlungen mit einem goldenen Band
+ const y=200,n=Math.round(h/3),wellen=Math.round(h/95)+.5,l=[],g=[];
+ for(let i=0;i<=n;i++){const t=i/n,x=-h+2*h*t,a=Math.PI*2*wellen*t;l.push([x,y+Math.sin(a)*17*Math.min(1,(1-Math.abs(2*t-1))*12)]);g.push([x,y-Math.sin(a)*17*Math.min(1,(1-Math.abs(2*t-1))*12)])}
+ const zug=(li,w,c)=>`<path d="${band(li,typeof w==='function'?t=>w(t)+3:w+3)}" fill="${F.rand}"/><path d="${band(li,w)}" fill="${c}"/>`;
+ let o=zug(l,t=>13+13*Math.max(0,Math.abs(2*t-1)*12-11),F.schlange)+zug(g,5,F.gold);
+ const je=n/(wellen*2);for(let i=1;i<wellen*2;i+=2){const m=Math.round(i*je);o+=zug(l.slice(Math.max(0,m-5),m+6),13,F.schlange)}
+ for(let i=2;i<n;i+=3){const t=l[i];if(i%(je)>4)o+=`<circle cx="${f1(t[0])}" cy="${f1(t[1])}" r="1.500" fill="${F.gold}" opacity=".7"/>`}
+ return o+kopf(h,y,1)+kopf(-h,y,-1)}
+const mess=document.createElement('canvas').getContext('2d');
+function passt(t,b,s){mess.font=s;if(mess.measureText(t).width<=b)return t;while(t.length>2&&mess.measureText(t+'…').width>b)t=t.slice(0,-1);return t.trim()+'…'}
+function schildmass(n){const p=P(n.id),k=n.r<40,b=(k?KLEIN:BREIT)-14,a=k?14:17,z=[];
+ z.push([p.vorname||(p.nachname?'':'Unbekannt'),a,NAME]);if(p.nachname)z.push([p.nachname,k?12.5:14,NAME]);const l=lebens(p);if(l)z.push([l,k?11:12.5,SCHRIFT]);
+ const zz=z.filter(x=>x[0]).map(([t,s,f])=>[passt(t,b-18,`${s}px ${f}`),s,f]);
+ const w=Math.max(70,...zz.map(([t,s,f])=>{mess.font=`${s}px ${f}`;return mess.measureText(t).width}))+20;
+ return{zz,w,h:zz.reduce((s,x)=>s+x[1]*1.28,0)+10}}
+function ring(r,c){let a='',b='';const n=Math.max(8,Math.round(r/5));for(let i=0;i<=n*12;i++){const t=i/(n*12)*2*Math.PI,o=Math.sin(t*n)*3;const q=v=>f1(Math.cos(t)*v)+' '+f1(Math.sin(t)*v);a+=(i?'L':'M')+q(r+6+o);b+=(i?'L':'M')+q(r+6-o)}
+ let e='';for(let i=0;i<4;i++)e+=`<path d="M0 ${-r-17}L5 ${-r-7}L0 ${-r-1}L-5 ${-r-7}Z" transform="rotate(${i*90+45})" fill="${c}" stroke="${F.rand}"/>`;
+ return`<circle r="${r+12}" fill="${F.rand}"/><path d="${a}Z${b}Z" fill="none" stroke="${c}" stroke-width="2"/><circle r="${r+11.5}" fill="none" stroke="${c}" stroke-width="1.600"/><circle r="${r+.5}" fill="none" stroke="${c}" stroke-width="1.600"/>${e}`}
+function medaillon(n,i){
+ if(n.knospe){const v=n.knospe==='vater'?'Vater':'Mutter';return`<g class="p knospe" tabindex="0" role="button" data-i="${i}" aria-label="${v} von ${esc(name(P(n.ref)))} eintragen" transform="translate(${f1(n.x)} ${f1(n.y)})"><circle class="glanz" r="29" fill="${F.gold}" opacity="0"/><circle r="${n.r}" fill="${F.schild}" stroke="${F.gold}" stroke-width="2" stroke-dasharray="4 4"/><path d="M-8 0H8M0 -8V8" stroke="${F.gold}" stroke-width="2.500" stroke-linecap="round"/><rect x="-32" y="27" width="64" height="22" rx="5" fill="${F.schild}"/><text y="42.500" text-anchor="middle" font-family='${NAME}' font-size="14" fill="${F.text}">${v}</text></g>`}
+ const p=P(n.id),c=tot(p)?F.silber:F.gold,m=n.mass,y=n.r+16;let yy=y+4;
+ const ini=((p.vorname||'')[0]||'')+((p.nachname||'')[0]||'')||'?';
+ const mehr=versteckt(n);
+ return`<g class="p${gewaehlt===n.id?' an':''}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(name(p))}, ${esc(n.rolle)}" transform="translate(${f1(n.x)} ${f1(n.y)})"><circle class="glanz" r="${n.r+20}" fill="${c}" opacity="0"/>${ring(n.r,c)}<circle r="${n.r}" fill="${F.scheibe}"/>`+
+ (p.foto?`<clipPath id="c${i}"><circle r="${n.r}"/></clipPath><image href="${esc(p.foto)}" x="${-n.r}" y="${-n.r}" width="${2*n.r}" height="${2*n.r}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${i})"/>`:`<text text-anchor="middle" y="${f1(n.r*.25)}" font-family='${ZIER}' font-size="${f1(n.r*.72)}" fill="${c}">${esc(ini)}</text>`)+
+ `<path d="M${f1(-m.w/2)} ${y}H${f1(m.w/2)}l7 ${f1(m.h/2)}l-7 ${f1(m.h/2)}H${f1(-m.w/2)}l-7 ${f1(-m.h/2)}Z" fill="${F.schild}" stroke="${c}" stroke-width="1.300"/>`+
+ m.zz.map(([t,s,f],j)=>{yy+=s*1.28;return`<text text-anchor="middle" y="${f1(yy-s*.25)}" font-family='${f}' font-size="${s}" fill="${j&&f===SCHRIFT?F.leise:F.text}">${esc(t)}</text>`}).join('')+
+ (mehr?`<g transform="translate(${f1(n.r*.8)} ${f1(-n.r*.8)})"><title>${mehr} weitere Verwandte: Person in die Mitte stellen</title><circle r="12" fill="${F.gold}" stroke="${F.rand}" stroke-width="1.500"/><text text-anchor="middle" y="4" font-family='${SCHRIFT}' font-weight="700" font-size="11.500" fill="#1b110a">+${mehr}</text></g>`:'')+`</g>`}
+function versteckt(n){const da=new Set(knoten.map(k=>k.id)),p=P(n.id);return new Set([p.vater,p.mutter,...kinder(n.id).map(k=>k.id),...partner(n.id).map(k=>k.id),...geschwister(n.id).map(k=>k.id)].filter(x=>x&&P(x)&&!da.has(x))).size}
+function stern(){let o='';saat=77;const nacht=D.farbe!=='tag';
+ o+=`<defs><linearGradient id="hg" x2="0" y2="1">${F.himmel.map((c,i)=>`<stop offset="${i/2}" stop-color="${c}"/>`).join('')}</linearGradient><linearGradient id="nl" x2="0" y2="1"><stop stop-color="${F.licht[0]}" stop-opacity="0"/><stop offset=".75" stop-color="${F.licht[0]}" stop-opacity="${F.lichtA}"/><stop offset="1" stop-color="${F.licht[1]}" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#hg)"/>`;
+ if(nacht)for(let i=0;i<190;i++)o+=`<circle cx="${f1(zufall()*1600)}" cy="${f1(zufall()*760)}" r="${f1(.5+zufall()*1.1)}" fill="#e9f0ea" opacity="${f1(.25+zufall()*.6)}"/>`;
+ for(let b=0;b<3;b++){const y=250+b*95,h=230-b*30;let u='',v='';for(let x=-50;x<=1650;x+=25){const w=Math.sin(x/170+b*2)*52+Math.sin(x/67+b)*16;u+=(u?'L':'M')+x+' '+f1(y+w-h);v='L'+x+' '+f1(y+w)+v}o+=`<path d="${u}${v}Z" fill="url(#nl)"/>`}
+ const berg=(y,h,a)=>{let d='M0 1000L0 '+y;for(let x=0;x<=1600;x+=80)d+=`L${x} ${f1(y-zufall()*h)}`;return`<path d="${d}L1600 1000Z" fill="${F.boden}" opacity="${a}"/>`};
+ return o+berg(800,130,.35)+berg(890,90,.45)}
+
+function zeichne(){
+ saat=4242;knoten=anordnen();sperren=[];
+ if(!knoten.length)return{s:'',k:[-300,-300,300,300]};
+ for(const n of knoten){if(n.id){n.mass=schildmass(n);const w=Math.max(n.r+18,n.mass.w/2+10);n.box=[n.x-w,n.y-n.r-18,n.x+w,n.y+n.r+18+n.mass.h]}else n.box=[n.x-36,n.y-28,n.x+36,n.y+52];sperren.push(n.box)}
+ const m=knoten[0],kr=knoten.filter(n=>n.k>0),unten=knoten.filter(n=>n.k<0);
+ const stamm=Math.min(120,58+7*Math.sqrt(kr.length)),dick=n=>Math.min(stamm*.62,6+8*Math.sqrt(n.last));
+ const halb=Math.max(330,...knoten.filter(n=>!n.k).map(n=>Math.abs(n.x)+130));
+ let hinten='',aeste='',duenn='',laub='',wege=[];
+ // Krone
+ for(const n of kr.filter(n=>n.von)){const v=n.von,a=v===m?[Math.sign(n.x)*stamm*.17,-30]:[v.x,v.y-10],b=[n.x,n.y+8],h=a[1]-b[1];
+  n.l=kurve(a,[a[0],a[1]-h*.55],[b[0],b[1]+h*.6],b);const w0=v===m?stamm*.55:Math.min(dick(v)*.8,dick(n)*1.35),w1=n.knospe?5:dick(n)*.75;n.w=t=>w0+(w1-w0)*t**.8;
+  if(n.knospe||w0<11)duenn+=geflecht(n.l,n.w);else aeste=geflecht(n.l,n.w)+aeste;wege.push([n.l,w0,n.knospe?2:5,n.knospe?32:58])}
+ // Geschwister
+ for(const n of knoten.filter(n=>n.zweig)){const v=n.zweig,a=v.l?v.l[22]:[0,150],b=[n.x,n.y+8],l=kurve(a,[a[0]+(b[0]-a[0])*.55,a[1]-4],[b[0],b[1]+115],b);duenn+=geflecht(l,t=>13-6*t)}
+ for(const n of knoten.filter(n=>n.ehe)){const v=n.ehe,l=[];const x0=v.x,y0=v.y;for(let i=0;i<=40;i++){const t=i/40;l.push([x0+(n.x-x0)*t,y0+(n.y-y0)*t+Math.sin(t*Math.PI)*-10])}
+  for(const s of[1,-1]){const q=l.map((p,i)=>[p[0],p[1]+s*Math.sin(i/40*Math.PI*6)*6]);laub+=`<path d="${band(q,6.500)}" fill="${F.rand}"/><path d="${band(q,3.500)}" fill="${F.gold}"/>`}}
+ // Wurzeln zu den Kindern
+ for(const n of unten.filter(n=>n.von)){const v=n.von,oben=v===m,a=oben?[Math.max(-stamm*.4,Math.min(stamm*.4,n.x*.12)),165]:[v.x,v.y+10],b=[n.x,n.y-10],h=b[1]-a[1];
+  const l=kurve(a,[a[0]+(oben?(b[0]-a[0])*.15:0),a[1]+h*.6],[b[0],b[1]-h*.62],b),w0=oben?Math.min(stamm*.42,16+dick(n)):Math.min(20,dick(n)),w1=9;hinten+=geflecht(l,t=>w0+(w1-w0)*t);wege.push([l,w0,2,30])}
+ // Zierwurzeln
+ for(const s of[-1,1])for(const[i,[dx,dy,g]]of[[190,70,46],[320,40,40],[80,110,38]].entries()){const l=kurve([s*stamm*.3,170],[s*stamm*.45,205],[s*dx*.6,215+dy*.3],[s*dx,235+dy]);if(frei(s*dx,235+dy,g*1.5)){const w=24-i*4;hinten+=schnoerkel(s*dx,235+dy,s>0?.5:Math.PI-.5,g,s,false).s+geflecht(l,t=>w-(w-6)*t)}}
+ // Stamm
+ const st=kurve([0,212],[0,130],[0,30],[0,-60]);const stw=t=>stamm*(1+.75*(1-t)**5);const stammS=geflecht(st,stw);
+ // Schnörkel und Laub
+ let zier='';for(const[l,w,a,g]of wege)zier+=ranken(l,w,a,g);
+ for(const n of kr.filter(n=>!knoten.some(q=>q.von===n)&&!n.knospe||n.knospe)){const y=n.y-n.r-(n.knospe?2:14);for(const[a,d]of n.knospe?[[-1.9,-1],[-1.2,1]]:[[-2.1,-1],[-1.57,1],[-1.05,1]])zier+=schnoerkel(n.x,y+4,a,n.knospe?22:36,d).s}
+ let wolke=`<g opacity=".2">`;for(const n of kr)for(let i=0;i<6;i++){const a=i*1.05+zufall(),r=n.knospe?46:58;wolke+=`<circle cx="${f1(n.x+Math.cos(a)*r)}" cy="${f1(n.y-12+Math.sin(a)*r*.85)}" r="${f1(r*(.8+zufall()*.35))}" fill="${F.blatt[1]}" />`}wolke+=`</g>`;for(const n of kr){const k=n.knospe?62:80;for(let i=0;i<k;i++){const a=zufall()*2*Math.PI,r=n.r+20+zufall()**.8*(n.knospe?88:115),x=n.x+Math.cos(a)*r*1.15,y=n.y+Math.sin(a)*r-14;if(!knoten.some(q=>x>q.box[0]+6&&x<q.box[2]-6&&y>q.box[1]+4&&y<q.box[3]-4))wolke+=blatt(x,y,a+zufall()-.5,13+zufall()*12)}}
+ for(const[l]of wege.filter(w=>w[0][0][1]>w[0][40][1]))for(let i=8;i<38;i+=2){const p=l[i],a=zufall()*6.3;wolke+=blatt(p[0]+Math.cos(a)*16,p[1]+Math.sin(a)*16,a,11+zufall()*9)}
+ const boden=`<path d="M${-halb-90} 204C${-halb*.5} 150 ${halb*.5} 150 ${halb+90} 204C${halb*.5} 236 ${-halb*.5} 236 ${-halb-90} 204Z" fill="${F.boden}"/>`;
+ const s=boden+hinten+wolke+zier+duenn+aeste+stammS+schlange(halb)+laub+knoten.map(medaillon).reverse().join('');
+ const xs=knoten.flatMap(n=>[n.box[0],n.box[2]]),ys=knoten.flatMap(n=>[n.box[1],n.box[3]]);
+ return{s,k:[Math.min(-halb-90,...xs)-50,Math.min(...ys)-85,Math.max(halb+90,...xs)+50,Math.max(360,...ys)+35]}}
+
+/* ---------- Ansicht ---------- */
+function male(ganz){
+ F=FARBEN[D.farbe]||FARBEN.nacht;document.documentElement.classList.toggle('tag',D.farbe==='tag');
+ const z=zeichne();$('#welt').innerHTML=z.s;kasten=z.k;$('#himmel').innerHTML=stern();
+ $('#titel').textContent=D.titel;document.title=D.titel;$('#b-farbe').textContent=D.farbe==='tag'?'Nacht':'Tag';$('#b-neu').disabled=!verlauf.length;
+ $('#namen').innerHTML=D.personen.map(p=>`<option value="${esc(suchname(p))}">`).join('');
+ if(ganz)passe();else stelle();tafel();
+ if(!D.personen.length&&!nurLesen&&!$('#dlg').open)formular(null,{});
+}
+const suchname=p=>name(p)+(p.geb?` (* ${p.geb})`:'');
+function stelle(){$('#welt').setAttribute('transform',`translate(${sicht.x} ${sicht.y}) scale(${sicht.z})`)}
+function passe(){const w=innerWidth-(gewaehlt&&innerWidth>900?350:0),kh=$('header').offsetHeight-6,h=innerHeight-kh-(innerWidth<700?70:0),[a,b,c,d]=kasten,z=Math.min(w/(c-a),h/(d-b),1.5);sicht={z,x:w/2-(a+c)/2*z,y:kh+h/2-(b+d)/2*z};stelle()}
+function zoome(f,x=innerWidth/2,y=innerHeight/2){const z=Math.max(.08,Math.min(4,sicht.z*f));f=z/sicht.z;sicht={z,x:x-(x-sicht.x)*f,y:y-(y-sicht.y)*f};stelle()}
+const B=$('#baum');let finger=new Map(),weg=0;
+B.addEventListener('wheel',e=>{e.preventDefault();zoome(Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*(e.ctrlKey?.012:.004)),e.clientX,e.clientY)},{passive:false});
+B.addEventListener('pointerdown',e=>{if(!finger.size)weg=0;finger.set(e.pointerId,[e.clientX,e.clientY])});
+addEventListener('pointermove',e=>{const a=finger.get(e.pointerId);if(!a)return;const b=[e.clientX,e.clientY];
+ if(finger.size===2){const o=[...finger].find(q=>q[0]!==e.pointerId)[1],v=Math.hypot(a[0]-o[0],a[1]-o[1]),n=Math.hypot(b[0]-o[0],b[1]-o[1]);if(v)zoome(n/v,(b[0]+o[0])/2,(b[1]+o[1])/2);weg=99}
+ else{sicht.x+=b[0]-a[0];sicht.y+=b[1]-a[1];weg+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(weg>5)B.classList.add('zieht');stelle()}
+ finger.set(e.pointerId,b)});
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{finger.delete(e.pointerId);B.classList.remove('zieht')});
+B.addEventListener('click',e=>{if(weg>5)return;const g=e.target.closest('.p');if(g)waehle(knoten[+g.dataset.i]);else{gewaehlt=null;markiere()}});
+B.addEventListener('dblclick',e=>{const n=knoten[+(e.target.closest('.p')?.dataset.i??-1)];if(n?.id)mitte(n.id)});
+B.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.p');if(g){e.preventDefault();waehle(knoten[+g.dataset.i])}}});
+function waehle(n){if(n.knospe)return formular(null,{[n.knospe]:n.ref});gewaehlt=n.id;markiere()}
+function markiere(){document.querySelectorAll('.p').forEach(g=>g.classList.toggle('an',!!gewaehlt&&knoten[+g.dataset.i]?.id===gewaehlt));tafel()}
+function mitte(id){D.mitte=id;gewaehlt=id;sichern();male(true)}
+
+function tafel(){const t=$('#tafel'),p=gewaehlt&&P(gewaehlt);t.hidden=!p;if(!p)return;
+ const n=knoten.find(k=>k.id===p.id),z=(a,b)=>b?`<dt>${a}</dt><dd>${esc(b)}</dd>`:'',li=l=>l.map(name).join(', ');
+ t.innerHTML=`<button class="zu" data-t="zu" aria-label="Schließen">×</button>${p.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:''}<h2>${esc(name(p))}</h2>`+
+ (n&&p.id!==D.mitte?`<div class="leise">${n.ehe?esc(n.rolle):esc(n.rolle)+' von '+esc(P(D.mitte).vorname||name(P(D.mitte)))}</div>`:'')+
+ `<dl>${z('Geburtsname',p.geburtsname)}${z('Geboren',[p.geb,p.gebOrt&&'in '+p.gebOrt].filter(Boolean).join(' '))}${z('Gestorben',[p.gest,p.gestOrt&&'in '+p.gestOrt].filter(Boolean).join(' ')||(tot(p)?'Datum unbekannt':''))}${z('Beruf',p.beruf)}${z('Eltern',li([P(p.vater),P(p.mutter)].filter(Boolean)))}${z('Partner',li(partner(p.id)))}${z('Kinder',li(kinder(p.id)))}</dl>`+
+ (p.notiz?`<p>${esc(p.notiz)}</p>`:'')+`<div class="knoepfe">${p.id!==D.mitte?'<button class="haupt" data-t="mitte">In die Mitte stellen</button>':''}${nurLesen?'':'<button data-t="aendern">Bearbeiten</button>'}</div>`+
+ (nurLesen?'':`<div class="knoepfe">${P(p.vater)?'':'<button data-t="vater">+ Vater</button>'}${P(p.mutter)?'':'<button data-t="mutter">+ Mutter</button>'}<button data-t="geschwister">+ Geschwister</button><button data-t="partner">+ Partner</button><button data-t="kind">+ Kind</button></div>`)}
+$('#tafel').addEventListener('click',e=>{const t=e.target.dataset.t,id=gewaehlt;if(!t)return;
+ if(t==='zu'){gewaehlt=null;markiere()}else if(t==='mitte')mitte(id);else if(t==='aendern')formular(id);else formular(null,{[t]:id})});
+
+/* ---------- Eintragen und Bearbeiten ---------- */
+let bild=null; // {img,x,y,z} beim Zuschneiden
+function formular(id,bezug={}){
+ const p=id?{...P(id)}:{},art=Object.keys(bezug)[0],ref=P(bezug[art]),d=$('#dlg');bild=null;let foto=p.foto||'';
+ if(art==='vater'){p.geschlecht='m';p.nachname=ref.geburtsname||ref.nachname}
+ if(art==='mutter'){p.geschlecht='w'}
+ if(art==='geschwister'){p.nachname=ref.geburtsname||ref.nachname;p.vater=ref.vater;p.mutter=ref.mutter}
+ if(art==='kind'){p.nachname=ref.nachname;const q=partner(ref.id),a=q.length===1?q[0]:null,rm=ref.geschlecht==='w'||(ref.geschlecht!=='m'&&a?.geschlecht==='m');p[rm?'mutter':'vater']=ref.id;if(a)p[rm?'vater':'mutter']=a.id}
+ const kopfz=id?name(p)+' bearbeiten':ref?({vater:'Vater',mutter:'Mutter',geschwister:'Geschwister',partner:'Partner',kind:'Kind'})[art]+' von '+(ref.vorname||name(ref)):'Erste Person eintragen';
+ const mit=art==='vater'||art==='mutter'?geschwister(ref.id).filter(g=>!P(g[art])):[];
+ const nicht=id?nachfahren(id).add(id):new Set();
+ const wahlE=(f,t)=>`<label>${t}<select name="${f}"><option value="">nicht bekannt</option>${D.personen.filter(q=>!nicht.has(q.id)&&q.geschlecht!==(f==='vater'?'w':'m')).map(q=>`<option value="${esc(q.id)}"${p[f]===q.id?' selected':''}>${esc(suchname(q))}</option>`).join('')}</select></label>`;
+ const x=(f,t,h='')=>`<label>${t}<input name="${f}" value="${esc(p[f])}" placeholder="${h}" autocomplete="off"></label>`;
+ const pa=id?partner(id):[],moegl=art&&art!=='kind'?D.personen.filter(q=>q.id!==ref.id):[];
+ d.innerHTML=`<form method="dialog"><h2>${esc(kopfz)}</h2>`+
+ (moegl.length?`<label>Schon im Baum? Dann hier auswählen<select name="vorhanden"><option value="">Nein, neue Person</option>${moegl.filter(q=>erlaubt(art,ref,q)).map(q=>`<option value="${esc(q.id)}">${esc(suchname(q))}</option>`).join('')}</select></label>`:'')+
+ `<div class="gitter" id="felder">${x('vorname','Vorname')}${x('nachname','Nachname')}${x('geburtsname','Geburtsname','falls anders')}<label>Geschlecht<select name="geschlecht">${[['','keine Angabe'],['m','männlich'],['w','weiblich']].map(([v,t])=>`<option value="${v}"${(p.geschlecht||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>${x('geb','Geboren am','19.10.1969 oder um 1890')}${x('gebOrt','Geburtsort')}${x('gest','Gestorben am')}${x('gestOrt','Sterbeort')}<label class="haken breit"><input type="checkbox" name="verstorben"${p.verstorben?' checked':''}>Verstorben, Datum nicht bekannt</label>${x('beruf','Beruf')}<span></span>
+ <div class="breit fotozeile"><canvas id="zuschnitt" width="360" height="360"></canvas><div><label>Foto<input type="file" id="fotowahl" accept="image/*"></label><label id="lupe" hidden>Größe (Bild mit der Maus verschieben)<input type="range" id="fotozoom" min="1" max="4" step=".02" value="1"></label><button type="button" id="fotoweg"${foto?'':' hidden'} style="margin-top:8px">Foto entfernen</button></div></div>
+ <label class="breit">Geschichten und Notizen<textarea name="notiz" rows="4">${esc(p.notiz)}</textarea></label>${art==='vater'||art==='mutter'||art==='partner'?'':wahlE('vater','Vater')+wahlE('mutter','Mutter')}
+ ${pa.length?`<div class="breit"><span class="leise">Partner</span>${pa.map(q=>`<label class="haken"><input type="checkbox" name="paar" value="${esc(q.id)}" checked>${esc(name(q))}</label>`).join('')}</div>`:''}</div>
+ ${mit.length?`<label class="haken" style="margin-top:14px"><input type="checkbox" name="mit" checked>Auch bei den Geschwistern eintragen: ${esc(mit.map(name).join(', '))}</label>`:''}<div class="knoepfe" style="margin-top:18px"><button class="haupt" value="ok">Speichern</button><button type="button" id="ab">Abbrechen</button>${id?'<button type="button" class="rot" id="weg" style="margin-left:auto">Person löschen</button>':''}</div></form>`;
+ const cv=$('#zuschnitt'),cx=cv.getContext('2d');
+ const zeig=()=>{cx.clearRect(0,0,360,360);if(!bild)return;const i=bild.img,s=360/Math.min(i.width,i.height)*bild.z,w=i.width*s,h=i.height*s;bild.x=Math.max(360-w,Math.min(0,bild.x));bild.y=Math.max(360-h,Math.min(0,bild.y));cx.drawImage(i,bild.x,bild.y,w,h)};
+ if(foto){const i=new Image;i.onload=()=>{if(!bild)cx.drawImage(i,0,0,360,360)};i.src=foto}
+ $('#fotowahl').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const s=360/Math.min(i.width,i.height);bild={img:i,z:1,x:(360-i.width*s)/2,y:(360-i.height*s)/3};$('#lupe').hidden=false;$('#fotozoom').value=1;$('#fotoweg').hidden=false;zeig()};i.onerror=()=>melde('Dieses Bild lässt sich nicht öffnen.');i.src=u};
+ $('#fotozoom').oninput=e=>{const f=e.target.value/bild.z;bild.z=+e.target.value;bild.x=180-(180-bild.x)*f;bild.y=180-(180-bild.y)*f;zeig()};
+ let zp=null;cv.onpointerdown=e=>{zp=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!zp||!bild)return;const f=360/130;bild.x+=(e.clientX-zp[0])*f;bild.y+=(e.clientY-zp[1])*f;zp=[e.clientX,e.clientY];zeig()};cv.onpointerup=()=>zp=null;
+ $('#fotoweg').onclick=()=>{foto='';bild=null;cx.clearRect(0,0,360,360);$('#lupe').hidden=true;$('#fotoweg').hidden=true;$('#fotowahl').value=''};
+ const vor=d.querySelector('[name=vorhanden]');if(vor)vor.onchange=()=>$('#felder').hidden=!!vor.value;
+ $('#ab').onclick=()=>d.close();if(id)$('#weg').onclick=()=>loeschen(id);
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),w=vor?.value;merke();let q;
+  if(w)q=P(w);else{q=id?P(id):{id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)};
+   for(const f of['vorname','nachname','geburtsname','geschlecht','geb','gebOrt','gest','gestOrt','beruf','notiz']){const v=(fd.get(f)||'').trim();if(v)q[f]=v;else delete q[f]}
+   if(fd.has('verstorben'))q.verstorben=true;else delete q.verstorben;
+   for(const f of['vater','mutter'])if(fd.has(f)){if(fd.get(f))q[f]=fd.get(f);else delete q[f]}
+   if(bild)foto=cv.toDataURL('image/jpeg',.85);if(foto)q.foto=foto;else delete q.foto;
+   if(!id)D.personen.push(q);
+   if(id&&pa.length){const bleibt=fd.getAll('paar');D.paare=D.paare.filter(x=>!x.includes(id)||bleibt.includes(x[0]===id?x[1]:x[0]))}}
+  if(art==='vater'||art==='mutter'){ref[art]=q.id;const o=ref[art==='vater'?'mutter':'vater'];if(o)paar(q.id,o);if(fd.has('mit'))for(const g of mit)if(g.id!==q.id&&!nachfahren(g.id).has(q.id))g[art]=q.id}
+  if(art==='partner')paar(ref.id,q.id);
+  if(art==='geschwister'){if(!ref.vater&&!ref.mutter&&!q.vater&&!q.mutter){const u={id:'p'+Date.now().toString(36)+'u',geschlecht:'m'};D.personen.push(u);ref.vater=u.id}
+   for(const f of['vater','mutter']){if(w||!q.vater&&!q.mutter){if(ref[f]&&!q[f])q[f]=ref[f]}if(!ref[f]&&q[f]&&!nachfahren(ref.id).has(q[f])&&q[f]!==ref.id)ref[f]=q[f]}}
+  if(!D.mitte)D.mitte=q.id;
+  d.close();gewaehlt=q.id;geaendertUndZeigen(q.id,ref?.id)};
+ d.showModal()}
+function erlaubt(art,ref,q){if(art==='vater'||art==='mutter')return!nachfahren(ref.id).has(q.id)&&q.geschlecht!==(art==='vater'?'w':'m');
+ if(art==='geschwister')return!nachfahren(ref.id).has(q.id)&&!nachfahren(q.id).has(ref.id);return true}
+function geaendertUndZeigen(id,ref){F=FARBEN[D.farbe]||F;const n=anordnen();let neu=false;if(!n.some(k=>k.id===id)){D.mitte=ref||id;neu=true}sichern();male(neu||n.length<16)}
+function loeschen(id){const d=$('#dlg'),p=P(id);d.innerHTML=`<h2>${esc(name(p))} löschen?</h2><p>Die Person verschwindet aus dem Baum. Verwandte bleiben erhalten, die Verbindung zu ihnen geht verloren. Mit „Rückgängig“ holst du sie zurück, solange das Fenster offen ist.</p><div class="knoepfe"><button class="rot" id="ja">Löschen</button><button id="nein" class="haupt">Behalten</button></div>`;
+ $('#nein').onclick=()=>d.close();$('#ja').onclick=()=>{merke();D.personen=D.personen.filter(q=>q.id!==id);D.personen.forEach(q=>{if(q.vater===id)delete q.vater;if(q.mutter===id)delete q.mutter});D.paare=D.paare.filter(x=>!x.includes(id));if(D.mitte===id)D.mitte=p.vater||p.mutter||D.personen[0]?.id||null;gewaehlt=null;d.close();sichern();male(true)}}
+
+/* ---------- Knöpfe oben ---------- */
+$('#z-plus').onclick=()=>zoome(1.25);$('#z-minus').onclick=()=>zoome(.8);$('#z-ganz').onclick=passe;
+$('#b-farbe').onclick=()=>{D.farbe=D.farbe==='tag'?'nacht':'tag';geaendert()};
+$('#b-neu').onclick=()=>{if(!verlauf.length)return;const f=D.farbe;D=JSON.parse(verlauf.pop());D.farbe=f;gewaehlt=null;sichern();male(true);melde('Letzte Änderung zurückgenommen.')};
+$('#b-titel').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2>Titel ändern</h2><label>Titel<input name="t" value="${esc(D.titel)}"></label><div class="knoepfe"><button class="haupt">Speichern</button><button type="button" id="ab">Abbrechen</button></div></form>`;$('#ab').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();const t=new FormData(e.target).get('t').trim();if(t){merke();D.titel=t;geaendert()}d.close()};d.showModal()};
+$('#suche').oninput=e=>{const p=D.personen.find(q=>suchname(q)===e.target.value);if(p){e.target.value='';mitte(p.id)}};
+$('#suche').onkeydown=e=>{if(e.key!=='Enter')return;const s=e.target.value.trim().toLowerCase(),p=s&&D.personen.find(q=>(name(q)+' '+(q.geburtsname||'')).toLowerCase().includes(s));if(p){e.target.value='';mitte(p.id)}else if(s)melde('Niemanden mit diesem Namen gefunden.')};
+async function ausgeben(befehl,datei,inhalt,typ){
+ if(bruecke){try{const r=await bruecke.postMessage({befehl,name:datei,inhalt});if(r)melde('Gesichert: '+r)}catch(e){melde('Nicht gesichert: '+(e.message||e),1)}return true}
+ if(TIPPEN&&navigator.canShare){const roh=befehl==='bild'?Uint8Array.from(atob(inhalt),c=>c.charCodeAt(0)):inhalt,f=new File([roh],datei,{type:befehl==='bild'?'image/png':typ});
+  if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+ const a=document.createElement('a');a.href=befehl==='bild'?'data:image/png;base64,'+inhalt:URL.createObjectURL(new Blob([inhalt],{type:typ}));a.download=datei;a.click();return true}
+const dateiname=()=>D.titel.replace(/[\/\\:*?"<>|]/g,'-');
+async function alsBild(){const vorher=nurLesen,g=gewaehlt;nurLesen=true;gewaehlt=null;const z=zeichne();nurLesen=vorher;gewaehlt=g;
+ const[a,b,c,d]=z.k,w=c-a,h=d-b+90,f=Math.min(3,9000/w,9000/h,TIPPEN?Math.sqrt(16e6/(w*h)):9),W=Math.round(w*f),H=Math.round(h*f);
+ const s=`<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="${a} ${b-90} ${w} ${h}"><svg x="${a}" y="${b-90}" width="${w}" height="${h}" viewBox="0 0 1600 1000" preserveAspectRatio="none">${stern()}</svg><style>.glanz{opacity:0}</style><text x="${(a+c)/2}" y="${b-28}" text-anchor="middle" font-family='${ZIER}' font-size="46" fill="${F.gold}">${esc(D.titel)}</text>${z.s}</svg>`;
+ zeichne();
+ const i=new Image;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await i.decode();await new Promise(r=>setTimeout(r,300));
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(i,0,0,W,H);return cv.toDataURL('image/png').split(',')[1]}
+$('#b-bild').onclick=async()=>{try{melde('Bild wird gezeichnet …');await ausgeben('bild',dateiname()+'.png',await alsBild())}catch(e){melde('Das Bild hat nicht geklappt: '+e.message,1)}};
+const kopie=o=>JSON.parse(JSON.stringify(o));
+const pruef=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return'#'+h.toString(36)+'.'+t.length};
+const ohneFoto=p=>p.foto?{...p,foto:pruef(p.foto)}:{...p};
+async function baue(d){
+ const j='<script id="daten" type="application/json">'+JSON.stringify(d).replace(/</g,'\\u003c')+'<\/script>';
+ if(QUELLE)return QUELLE.replace(DATENTEIL,()=>j);
+ const v=bruecke?await bruecke.postMessage({befehl:'vorlage'}):{seite:await(await fetch('seite.html')).text(),skript:await(await fetch('stammbaum.js')).text()};
+ return v.seite.replace(DATENTEIL,()=>j).replace('<script src="stammbaum.js"><\/script>',()=>'<script>'+v.skript.replace(/<\/script/gi,'<\\/script')+'<\/script>')}
+const neueKennung=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function fassung(art){
+ if(art==='leer')return{titel:'Unser Stammbaum',mitte:null,farbe:D.farbe,personen:[],paare:[],modus:'mitmachen',kennung:neueKennung(),stand:Date.now()};
+ const d={...kopie(D),gesehen:undefined,modus:art,kennung:neueKennung(),stand:Date.now()};
+ if(art==='ansehen')delete d.basis;
+ else if(!d.basis)d.basis={zeit:Date.now(),personen:D.personen.map(ohneFoto),paare:kopie(D.paare)};
+ return d}
+$('#b-teilen').onclick=()=>{const d=$('#dlg'),w=(v,t,x,c)=>`<label class="haken wahl"><input type="radio" name="art" value="${v}"${c?' checked':''}><span><strong>${t}</strong><br>${x}</span></label>`;
+ d.innerHTML=`<form method="dialog"><h2>Stammbaum weitergeben</h2><p>Es entsteht eine Datei, die man am Computer mit einem Doppelklick im Browser öffnet, unter Windows und am Mac.</p>${w('mitmachen','Zum Mitmachen','Die anderen können selbst eintragen und dir ihre Datei zurückschicken. Du holst sie dann mit „Zusammenführen“ herein.',1)}${w('ansehen','Nur zum Ansehen','Blättern ja, ändern nein.')}${w('leer','Leer, für eine andere Familie','Das ganze Programm ohne deine Daten.')}<p id="warnung" class="leise">Enthält <strong>alle</strong> Angaben, Fotos und Notizen, auch die von lebenden Personen.</p><div class="knoepfe"><button class="haupt">Datei erstellen</button><button type="button" id="ab">Abbrechen</button></div></form>`;
+ const f=d.querySelector('form');f.onchange=()=>$('#warnung').style.visibility=f.elements.art.value==='leer'?'hidden':'';$('#ab').onclick=()=>d.close();
+ f.onsubmit=async e=>{e.preventDefault();const art=f.elements.art.value;d.close();try{const z=fassung(art);await ausgeben('teilen',(art==='leer'?'Stammbaum leer':dateiname()+(art==='mitmachen'?' - zum Mitmachen':''))+'.html',await baue(z),'text/html')}catch(x){melde('Das hat nicht geklappt: '+(x.message||x),1)}};d.showModal()};
+
+/* ---------- Mitmach-Datei sichern ---------- */
+function knopfSichern(){const b=$('#b-sichern');b.hidden=!FEST||nurLesen;b.classList.toggle('haupt',offen);$('#b-menue').classList.toggle('haupt',offen&&!b.hidden);b.textContent=WEB?(offen?'Änderungen verschicken':'Datei verschicken'):offen?'Änderungen sichern':'Gesichert'}
+$('#b-sichern').onclick=async()=>{try{const t=new Date(),web=TIPPEN,z=n=>String(n).padStart(2,'0');const ja=await ausgeben('teilen',`${dateiname()} - Stand ${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())} ${z(t.getHours())}${z(t.getMinutes())}.html`,await baue(D),'text/html');if(!ja)return;offen=false;knopfSichern();if(WEB)merkeWeb();melde(web?'Fertig. Deine Einträge bleiben auch hier auf dem Gerät.':'Die Datei liegt jetzt bei deinen Downloads. Diese Datei kannst du zurückschicken.',1)}catch(e){melde('Das hat nicht geklappt: '+(e.message||e),1)}};
+/* ---------- Fassung im Internet: Familiendatei öffnen ---------- */
+function lies(text){const roh=text.trim()[0]==='{'?text:new DOMParser().parseFromString(text,'text/html').querySelector('#daten')?.textContent||'';try{return JSON.parse(roh)}catch(e){throw Error('Darin steckt kein Stammbaum.')}}
+function uebernimm(j){const r=ordne(reinige(j));if(!r.personen.length)throw Error('Darin steht noch niemand.');if(kreis(r.personen))throw Error('Darin ist jemand sein eigener Vorfahre.');
+ const wort=(v,e)=>typeof v==='string'&&v?v.slice(0,120):e;D={titel:wort(j.titel,'Stammbaum'),farbe:j.farbe==='tag'?'tag':'nacht',mitte:wort(j.mitte,null),kennung:wort(j.kennung,neueKennung()),stand:Date.now(),modus:j.modus==='ansehen'?'ansehen':'mitmachen',...r};
+ if(D.modus==='mitmachen'&&!D.basis)D.basis={zeit:Date.now(),personen:D.personen.map(ohneFoto),paare:kopie(D.paare)};
+ verlauf=[];gewaehlt=null;offen=false;zeigeKnoepfe();merkeWeb();male(true)}
+function zeigeKnoepfe(){nurLesen=D.modus==='ansehen';document.querySelectorAll('.nur').forEach(b=>b.hidden=nurLesen);$('#b-datei').hidden=!WEB;knopfSichern()}
+function anfang(da){const d=$('#dlg');d.innerHTML=`<h2>${da?'Andere Datei öffnen':'Stammbaum'}</h2>${da?`<p>Der Baum „${esc(D.titel)}“ wird dabei von diesem Gerät entfernt.${offen?' <strong>Du hast Änderungen, die noch nicht verschickt sind.</strong>':''}</p>`:'<p>Hast du eine Stammbaum-Datei bekommen? Dann speichere sie zuerst in „Dateien“ und wähl sie hier aus.</p>'}<label>Stammbaum-Datei<input type="file" id="wdatei" accept=".html,.htm,.json,text/html,application/json"></label><p id="wfehler" role="alert"></p><p class="leise">Die Datei bleibt auf deinem Gerät. Diese Seite lädt nichts ins Internet hoch.</p><div class="knoepfe"><button id="wleer">Leer anfangen</button>${da?'<button id="wweg" class="rot">Vom Gerät löschen</button><button id="ab">Abbrechen</button>':''}</div>`;
+ $('#wdatei').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=lies(await f.text());d.oncancel=null;d.close();uebernimm(j);if(!nurLesen)begruesse()}catch(x){if(!d.open)d.showModal();$('#wfehler').textContent='Diese Datei passt nicht: '+x.message}};
+ const leere=()=>{D={titel:'Unser Stammbaum',mitte:null,farbe:'nacht',personen:[],paare:[],modus:'mitmachen',kennung:neueKennung(),stand:Date.now()};verlauf=[];gewaehlt=null;offen=false};
+ $('#wleer').onclick=()=>{d.oncancel=null;d.close();leere();zeigeKnoepfe();male(true)};
+ d.oncancel=da?null:e=>e.preventDefault();
+ if(da){$('#ab').onclick=()=>d.close();$('#wweg').onclick=async()=>{await kette;await lager('delete');d.close();leere();zeigeKnoepfe();$('#welt').innerHTML='';$('#titel').textContent='';$('#tafel').hidden=true;anfang(false)}}
+ if(!d.open)d.showModal()}
+$('#b-datei').onclick=()=>anfang(true);
+$('#b-menue').onclick=()=>$('#menue').classList.toggle('auf');
+$('#menue').addEventListener('click',e=>{if(e.target.closest('button'))$('#menue').classList.remove('auf')});
+async function ladeWeb(){$('#himmel').innerHTML=stern();let g=null;try{g=await lager('get')}catch(e){merkbar=false}
+ if(!g)return anfang(false);D={titel:'Stammbaum',farbe:'nacht',...JSON.parse(g.t)};offen=!!g.offen;zeigeKnoepfe();male(true)}
+addEventListener('beforeunload',e=>{if(offen&&!merkbar){e.preventDefault();e.returnValue=''}});
+function begruesse(){const d=$('#dlg');d.innerHTML=`<h2>Willkommen im Stammbaum</h2><p>1. Klick auf ein + im Baum oder auf eine Person und trag ein, was du weißt.</p><p>2. ${WEB?'Tipp auf „Änderungen verschicken“. Auf iPhone und iPad ist der Knopf im Menü.':'Klick oben auf „Änderungen sichern“. Dann liegt eine neue Datei bei deinen Downloads.'}</p><p>3. Schick diese Datei zurück an die Person, von der du den Stammbaum hast.</p><div class="knoepfe"><button class="haupt" id="ab">Los geht’s</button></div>`;$('#ab').onclick=()=>d.close();d.showModal()}
+
+/* ---------- Zusammenführen ---------- */
+const FELDER={vorname:'Vorname',nachname:'Nachname',geburtsname:'Geburtsname',geschlecht:'Geschlecht',geb:'Geboren am',gebOrt:'Geburtsort',gest:'Gestorben am',gestOrt:'Sterbeort',verstorben:'Verstorben',beruf:'Beruf',notiz:'Notizen',foto:'Foto',vater:'Vater',mutter:'Mutter'};
+const wert=(p,f)=>{const v=p?.[f];return v===undefined||v===false||v===null?'':f==='foto'&&v[0]!=='#'?pruef(v):String(v)};
+// Fremde Datei: nur bekannte Felder in erlaubter Form übernehmen
+function reinige(d){
+ if(!d||!Array.isArray(d.personen)||!Array.isArray(d.paare))throw Error('Das ist keine Stammbaum-Datei.');
+ const ok=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x),personen=new Map;
+ for(const p of d.personen){if(!p||!ok(p.id))continue;const q={id:p.id};
+  for(const f in FELDER){const v=p[f];if(f==='vater'||f==='mutter'){if(ok(v))q[f]=v}else if(f==='verstorben'){if(v===true)q[f]=true}else if(typeof v!=='string'||!v)continue;
+   else if(f==='foto'){if(/^#[\w.]+$/.test(v)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v))q[f]=v}else if(f==='geschlecht'){if(v==='m'||v==='w')q[f]=v}else q[f]=v.slice(0,20000)}
+  personen.set(q.id,q)}
+ const r={personen:[...personen.values()],paare:d.paare.filter(x=>Array.isArray(x)&&x.length===2&&ok(x[0])&&ok(x[1])&&x[0]!==x[1]).map(x=>[...x])};
+ if(d.basis&&Array.isArray(d.basis.personen)){r.basis=reinige({personen:d.basis.personen,paare:d.basis.paare});r.basis.zeit=+d.basis.zeit||0}
+ return r}
+const finde=(l,id)=>l.find(p=>p.id===id);
+const schluessel=x=>[...x].sort().join(' ');
+function basisVon(ihr){const b=[D.basis,ihr.basis].filter(Boolean).sort((a,b)=>a.zeit-b.zeit)[0];return b||{personen:[],paare:[]}}
+// Neue Personen auf beiden Seiten, die wohl dieselben sind
+function doppelte(ihr){
+ const b=basisVon(ihr),neuI=ihr.personen.filter(p=>!P(p.id)&&!finde(b.personen,p.id)),neuM=D.personen.filter(p=>!finde(ihr.personen,p.id)&&!finde(b.personen,p.id)),aus=[],weg=new Set;
+ const n=x=>(x||'').trim().toLowerCase(),nach=p=>[n(p.nachname),n(p.geburtsname)].filter(Boolean);
+ for(const p of neuI)for(const q of neuM){if(weg.has(q.id)||p.geschlecht&&q.geschlecht&&p.geschlecht!==q.geschlecht)continue;
+  const jp=jahr(p.geb),jq=jahr(q.geb),jahrOk=jp===9999||jq===9999||jp===jq,vor=n(p.vorname)===n(q.vorname);
+  const platz=['vater','mutter'].some(f=>ihr.personen.some(k=>k[f]===p.id&&P(k.id)?.[f]===q.id));
+  const gleich=vor&&n(p.vorname)&&nach(p).some(x=>nach(q).includes(x));
+  if(jahrOk&&(gleich||platz&&(vor||!n(p.vorname)||!n(q.vorname)))){aus.push([p,q]);weg.add(q.id);break}}
+ return aus}
+function mische(ihr,gleich){
+ const um=id=>gleich.get(id)||id,b=basisVon(ihr),mein={personen:kopie(D.personen),paare:kopie(D.paare)},e={mein,neu:[],mehr:[],streit:[],weg:[]};
+ const alle=ihr.personen.map(p=>{const q={...p,id:um(p.id)};for(const f of['vater','mutter'])if(q[f])q[f]=um(q[f]);return q});
+ for(const p of alle){const m=finde(mein.personen,p.id),a=finde(b.personen,p.id);
+  if(!m){if(!a){mein.personen.push({...p});e.neu.push(p)}continue}
+  for(const f in FELDER){const t=wert(p,f),v=wert(a,f),w=wert(m,f);if(t===w||t===v||f==='foto'&&p.foto?.[0]==='#')continue;
+   if(w===v){if(t)m[f]=p[f];else delete m[f];e.mehr.push([m,f])}else e.streit.push({id:m.id,f,ihr:p[f]})}}
+ for(const a of b.personen)if(finde(mein.personen,a.id)&&!finde(alle,a.id))e.weg.push(a.id);
+ const bp=new Set(b.paare.map(schluessel)),ip=new Set,mp=new Set(mein.paare.map(schluessel));
+ for(const x of ihr.paare.map(x=>x.map(um))){const k=schluessel(x);ip.add(k);if(!mp.has(k)&&!bp.has(k)&&x[0]!==x[1]){mein.paare.push(x);mp.add(k);e.paare=(e.paare||0)+1}}
+ mein.paare=mein.paare.filter(x=>{const k=schluessel(x);if(!bp.has(k)||ip.has(k)||x.some(i=>e.weg.includes(i)))return true;e.paare=(e.paare||0)+1;return false});
+ return e}
+function ordne(z){const da=new Set(z.personen.map(p=>p.id));for(const p of z.personen)for(const f of['vater','mutter'])if(p[f]&&!da.has(p[f]))delete p[f];z.paare=z.paare.filter(x=>da.has(x[0])&&da.has(x[1]));return z}
+function kreis(l){const m=new Map(l.map(p=>[p.id,p])),st={};const geh=id=>{if(!m.has(id)||st[id]===2)return false;if(st[id]===1)return true;st[id]=1;const p=m.get(id),k=(p.vater&&geh(p.vater))||(p.mutter&&geh(p.mutter));st[id]=2;return k};return l.some(p=>geh(p.id))}
+$('#b-misch').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h2>Zusammenführen</h2><p>Wähl die Datei aus, die du zurückbekommen hast. Bevor etwas übernommen wird, siehst du, was sich ändert.</p><input type="file" id="mdatei" accept=".html,.htm,.json,text/html,application/json" aria-label="Datei auswählen"><div class="knoepfe"><button id="ab">Abbrechen</button></div>`;$('#ab').onclick=()=>d.close();
+ $('#mdatei').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{zusammen(await f.text())}catch(x){d.close();melde('Diese Datei passt nicht: '+x.message,1)}};d.showModal()};
+function zusammen(text){
+ const ihr=reinige(lies(text)),dop=doppelte(ihr),d=$('#dlg');
+ if(D.personen.length&&!dop.length&&!ihr.personen.some(p=>P(p.id)))throw Error('Die beiden Stammbäume haben keine gemeinsame Person.');
+ if(!dop.length)return vorschau(ihr,new Map);
+ d.innerHTML=`<form method="dialog"><h2>Sind das dieselben Personen?</h2><p>Diese Personen wurden wohl auf beiden Seiten eingetragen. Mit Haken wird eine daraus.</p>${dop.map(([p,q],i)=>`<label class="haken wahl"><input type="checkbox" name="g" value="${i}" checked><span>${esc(suchname(q))} bei dir<br>${esc(suchname(p))} in der Datei</span></label>`).join('')}<div class="knoepfe"><button class="haupt">Weiter</button><button type="button" id="ab">Abbrechen</button></div></form>`;
+ $('#ab').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();vorschau(ihr,new Map(new FormData(e.target).getAll('g').map(i=>[dop[i][0].id,dop[i][1].id])))}}
+function vorschau(ihr,gleich){
+ const e=mische(ihr,gleich),d=$('#dlg'),l=e.mein.personen,nm=id=>{const p=finde(l,id)||P(id);return p?name(p):'nicht bekannt'};
+ const zeig=(f,v)=>!v?'(leer)':f==='foto'?`<img src="${esc(v)}" alt="Foto" width="70" height="70" style="border-radius:50%">`:f==='vater'||f==='mutter'?esc(nm(v)):f==='verstorben'?'ja':f==='geschlecht'?(v==='m'?'männlich':'weiblich'):esc(v.length>160?v.slice(0,160)+' …':v);
+ const mehr=new Map;for(const[p,f]of e.mehr)mehr.set(p.id,[...(mehr.get(p.id)||[]),FELDER[f]]);
+ const nichts=!e.neu.length&&!mehr.size&&!e.streit.length&&!e.weg.length&&!e.paare;
+ d.innerHTML=`<form method="dialog"><h2>Das ändert sich</h2>`+(nichts?'<p>In der Datei steht nichts, was du nicht schon hast.</p>':'')+
+ (e.neu.length?`<p><strong>Neu dabei (${e.neu.length}):</strong> ${esc(e.neu.map(suchname).join(', '))}</p>`:'')+
+ (mehr.size?`<p><strong>Ergänzt oder geändert:</strong></p><ul>${[...mehr].map(([id,f])=>`<li>${esc(nm(id))}: ${f.join(', ')}</li>`).join('')}</ul>`:'')+
+ (e.paare?`<p><strong>Verbindungen von Paaren:</strong> ${e.paare} geändert</p>`:'')+
+ (e.streit.length?`<p><strong>Beide haben etwas anderes eingetragen. Was soll gelten?</strong></p>${e.streit.map((k,i)=>`<fieldset><legend>${esc(nm(k.id))}, ${FELDER[k.f]}</legend><label class="haken wahl"><input type="radio" name="s${i}" value="m" checked><span>Bei dir: ${zeig(k.f,finde(l,k.id)[k.f])}</span></label><label class="haken wahl"><input type="radio" name="s${i}" value="i"><span>In der Datei: ${zeig(k.f,k.ihr)}</span></label></fieldset>`).join('')}`:'')+
+ (e.weg.length?`<p><strong>In der Datei gelöscht.</strong> Mit Haken löschst du die Person auch bei dir:</p>${e.weg.map(id=>`<label class="haken"><input type="checkbox" name="weg" value="${esc(id)}">${esc(nm(id))}</label>`).join('')}`:'')+
+ `<div class="knoepfe">${nichts?'':'<button class="haupt">Übernehmen</button>'}<button type="button" id="ab">${nichts?'Schließen':'Abbrechen'}</button></div></form>`;
+ $('#ab').onclick=()=>d.close();if(!d.open)d.showModal();
+ d.querySelector('form').onsubmit=x=>{x.preventDefault();const fd=new FormData(x.target),z=e.mein;
+  e.streit.forEach((k,i)=>{if(fd.get('s'+i)==='i'){const p=finde(z.personen,k.id);if(k.ihr)p[k.f]=k.ihr;else delete p[k.f]}});
+  const weg=fd.getAll('weg');z.personen=z.personen.filter(p=>!weg.includes(p.id));ordne(z);
+  if(kreis(z.personen)){d.close();return melde('Nicht übernommen: Danach wäre jemand sein eigener Vorfahre. Bitte die Eltern in der Datei prüfen.',1)}
+  merke();D.personen=z.personen;D.paare=z.paare;if(!P(D.mitte))D.mitte=D.personen[0]?.id||null;gewaehlt=null;d.close();sichern();male(true);melde('Zusammengeführt. Mit „Rückgängig“ kommst du zum Stand davor zurück.',1)}}
+
+/* ---------- Start ---------- */
+async function laden(erst){
+ if(WEB)return ladeWeb();
+ try{let t;
+  if(FEST){t=FEST;const f=JSON.parse(t);nurLesen=f.modus!=='mitmachen';if(!nurLesen){let g=null;try{g=JSON.parse(localStorage.getItem('stammbaum-'+f.kennung))}catch(e){}if(g?.stand>f.stand&&Array.isArray(g.personen)){t=JSON.stringify(g);offen=true}else laden.neu=f.personen.length>0&&!f.gesehen}}else if(bruecke)t=await bruecke.postMessage({befehl:'laden'});else t=localStorage.getItem('stammbaum')||(await(await fetch('start.json')).text());
+  if(!erst&&(t===laden.zuletzt||$('#dlg').open))return;
+  const n=JSON.parse(t);if(!Array.isArray(n.personen)||!Array.isArray(n.paare))throw Error('Die Datei hat ein falsches Format.');
+  laden.zuletzt=t;D={titel:'Stammbaum',farbe:'nacht',...n};document.querySelectorAll('.nur').forEach(b=>b.hidden=nurLesen);knopfSichern();male(erst);if(laden.neu){laden.neu=false;D.gesehen=true;begruesse()}
+ }catch(e){if(erst){nurLesen=true;document.querySelectorAll('.nur').forEach(b=>b.hidden=true);$('#himmel').innerHTML=stern()}melde('Der Stammbaum ist gerade nicht lesbar: '+(e.message||e),1)}}
+addEventListener('resize',()=>kasten&&passe());
+if(bruecke)addEventListener('focus',()=>{if(!nurLesen)kette=kette.then(async()=>{const t=await bruecke.postMessage({befehl:'fremd'});if(t&&!$('#dlg').open){D={...D,...JSON.parse(t)};verlauf=[];male()}}).catch(()=>{})});
+laden(true);
+
+if(WEB&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
